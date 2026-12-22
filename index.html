@@ -91,7 +91,7 @@ font:400 17px/1 "Lilita One",Nunito,sans-serif;white-space:nowrap;cursor:pointer
   <button id="elite" hidden title="Elite-Boost (Taste E)">Ich bin eine Eliteschnecke</button>
   <div id="ov">
     <div class="card" id="card">
-      <h2>Verteidige den Tempel!</h2>
+      <h2>Verteidige den Tempel! <small style="font:700 14px Nunito,Arial,sans-serif;color:var(--t2);white-space:nowrap">Version 14</small></h2>
       <p>Trolle, Kobolde und seltsame Wesen wollen den SPIN-Tempel erklimmen. Als kleine Schnecke hältst du sie mit Schleim auf.</p>
       <p class="cap">Zielen mit Maus oder Finger, gedrückt halten schießt. Leertaste schießt, P pausiert. Schleimpfützen bremsen Gegner. Schweben Extras herab, triff sie, um sie einzusammeln:</p>
       <ul class="leg" style="margin-top:8px">
@@ -226,7 +226,7 @@ $('bSnd').onclick=()=>{mute=!mute;$('bSnd').setAttribute('aria-label',mute?'Ton 
 
 /* ---------- Overlays ---------- */
 function show(html,btn,fn){card.innerHTML=html+'<button class="pri" id="bGo">'+btn+'</button>';ov.hidden=false;$('bGo').onclick=fn;$('bGo').focus()}
-function startAudio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume?.()}catch(e){}}
+function startAudio(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume?.()}catch(e){}}
 $('bGo').onclick=()=>{startAudio();if(!G)newGame();mode='play';ov.hidden=true};
 function pause(){mode='pause';show('<h2>Pause</h2><p>Welle '+G.wave+', '+G.score+' Punkte.</p>','Weiterspielen',resume)}
 function resume(){startAudio();mode='play';ov.hidden=true;last=performance.now()}
@@ -252,8 +252,11 @@ function ftxt(x,y,s,c='#333'){G.tx.push({x,y,s,c,l:1})}
 /* ---------- Update ---------- */
 function fire(){
   const s=snail(),mx=s.x+(aim.x<s.x?-22:22),my=s.y-30;
-  const a=Math.atan2(aim.y-my,aim.x-mx),angs=G.tri>0?[-.16,0,.16]:[0];
-  for(const o of angs)G.sh.push({x:mx,y:my,vx:Math.cos(a+o)*560,vy:Math.sin(a+o)*560,l:2.2});
+  // Der Schuss kommt genau am Zielpunkt an: Fallkurve ausgleichen. Tempelstufen halten ihn auf dem Weg dorthin
+  // nicht auf (fly), außer man zielt auf den Tempel selbst. So gibt es keinen toten Winkel.
+  const ft=Math.min(1.1,Math.hypot(aim.x-mx,aim.y-my)/560),a=Math.atan2(aim.y-130*ft*ft-my,aim.x-mx),angs=G.tri>0?[-.16,0,.16]:[0];
+  const fly=Math.abs(aim.x-CX)<=T.base/2&&aim.y>=surf(aim.x)?0:ft+.06;
+  for(const o of angs)G.sh.push({x:mx,y:my,vx:Math.cos(a+o)*560,vy:Math.sin(a+o)*560,l:2.2,fly});
   G.mouth=.12;snd(520+Math.random()*80,.08,'triangle',.05,180);
 }
 // Bossrunden: KKC, Carlo, KKC ist zurück, Sandy. Danach von vorn, jede Runde härter.
@@ -273,6 +276,12 @@ function stolenTrick(e,dt){
   if(e.type==='kkc'){throwDoll(e);ftxt(e.x,e.y-175,'Von Carlo geklaut!','#c62828')}
   else if(e.type==='kkc2'){for(let i=0;i<2;i++)setTimeout(()=>{if(G&&!e.dead&&mode==='play')sandyThrow(e,i)},i*260);ftxt(e.x,e.y-190,'Von Sandy geklaut!','#bf6000')}
   else if(!G.hd.length){raiseHands(1.9);ftxt(e.x,e.y-165,'Von KKC geklaut!','#8e24aa')}
+}
+// Bosse bleiben im Bild und neben dem Tempel, auch auf schmalen Schirmen oder nach dem Drehen
+function keepReachable(e){
+  if(e.jmp||e.st==='drop'||e.walk)return;
+  const si=Math.sign(e.x-CX)||1,d=Math.abs(e.x-CX),max=Math.max(200,CX-50);
+  e.x=CX+si*Math.max(Math.min(200,max),Math.min(max,d));
 }
 const isBig=e=>e.type==='kkc'||e.type==='carlo'||e.type==='kkc2'||e.type==='sandy'; // Endgegnerinnen
 function hurtEnemy(e,dmg){
@@ -322,10 +331,10 @@ function update(dt){
     let slow=1;for(const p of G.pd)if(Math.abs(e.x-p.x)<p.r&&Math.abs(e.y-p.y)<16){slow=.45;break}
     const sp=e.sp*slow;
     if(isBig(e)&&!e.dead){if(!e.walk&&!(e.fo>0)&&e.atk>0)e.atk-=dt*(bossHaste()-1);stolenTrick(e,dt)}
-    if(e.type==='kkc'){kkcMove(e,sp,dt);continue}
-    if(e.type==='carlo'){carloMove(e,dt);continue}
-    if(e.type==='kkc2'){backMove(e,sp,dt);continue}
-    if(e.type==='sandy'){sandyMove(e,sp,dt);continue}
+    if(e.type==='kkc'){kkcMove(e,sp,dt);keepReachable(e);continue}
+    if(e.type==='carlo'){carloMove(e,dt);keepReachable(e);continue}
+    if(e.type==='kkc2'){backMove(e,sp,dt);keepReachable(e);continue}
+    if(e.type==='sandy'){sandyMove(e,sp,dt);keepReachable(e);continue}
     if(e.fly){
       const tx=CX,ty=topY()-26,dx=tx-e.x,dy=ty-e.by,d=Math.hypot(dx,dy);
       e.x+=dx/d*sp*dt;e.by+=dy/d*sp*dt;e.y=e.by+Math.sin(e.t*4)*10;e.dir=dx>0?1:-1;
@@ -339,13 +348,13 @@ function update(dt){
   }
   // Schleim
   for(const s of G.sh){
-    s.vy+=260*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.l-=dt;
+    s.vy+=260*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.l-=dt;if(s.fly>0)s.fly-=dt;
     if(hitDesert(s))continue;
     for(const e of G.en){if(e.dead||e.cloak>0)continue;const ey=e.y-e.r;if(Math.hypot(s.x-e.x,s.y-ey)<e.r+6){hurtEnemy(e,s.d||1);s.l=0;burst(s.x,s.y,'#8bd346',5,90);break}}
     if(s.l<=0)continue;
     for(const p of G.pu){if(Math.hypot(s.x-p.x,s.y-(p.y+p.by))<22){collect(p);s.l=0;break}}
     if(s.l<=0)continue;
-    if(s.y>=surf(s.x)&&!(Math.abs(s.x-CX)<40&&s.y<topY()+4)){s.l=0;const py=surf(s.x);
+    if(s.y>=(s.fly>0?GY:surf(s.x))&&!(Math.abs(s.x-CX)<40&&s.y<topY()+4)){s.l=0;const py=surf(s.x);
       G.pd.push({x:s.x,y:py,r:26,l:4.5});burst(s.x,py,'#8bd346',4,70)}
     if(s.x<-50||s.x>W+50||s.y>H+20)s.l=0;
   }
@@ -775,7 +784,7 @@ function updElite(dt){
       let tx=e?e.x:aim.x,ty=e?e.y-e.r:aim.y;const t=Math.hypot(tx-x,ty-y)/640;
       if(e)ty-=130*t*t; // Fallkurve ausgleichen
       const a=Math.atan2(ty-y,tx-x)+(Math.random()-.5)*.22;
-      G.sh.push({x,y,vx:Math.cos(a)*640,vy:Math.sin(a)*640,l:2.2,d:.5});
+      G.sh.push({x,y,vx:Math.cos(a)*640,vy:Math.sin(a)*640,l:2.2,d:.5,fly:e?t+.06:0});
     }
     G.mouth=.12;if(G.elN%2)snd(560+Math.random()*160,.07,'triangle',.04,200);
   }
