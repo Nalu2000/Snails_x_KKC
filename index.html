@@ -73,6 +73,10 @@ font:400 17px/1 "Lilita One",Nunito,sans-serif;white-space:nowrap;cursor:pointer
 #elite{font-size:14px;padding:0 9px}
 #ov{padding:8px}.card{width:min(660px,100%);padding:12px 18px}.card h2{font-size:24px;margin-bottom:4px}.card p{margin-bottom:6px;font-size:15px}.card .cap{font-size:13px;line-height:1.4}.leg{grid-template-columns:1fr 1fr;gap:4px 14px;font-size:13px;line-height:1.3;margin-bottom:8px}.res{margin:6px 0 10px}.pri{position:sticky;bottom:5px;min-height:44px}
 #boosts{flex-direction:column;width:calc(124px + env(safe-area-inset-right));padding:8px calc(8px + env(safe-area-inset-right)) 13px 8px}#boosts .bst{flex:0 1 84px;flex-direction:column;gap:4px;padding:0 4px;font-size:17px}}
+#boost3:not(:disabled){background:#2e5d34;color:#fff}
+#boost3 .f{background:#4f8a55}
+#boost3:disabled .f{background:#b9c2c9}
+@media(max-width:560px){#boosts .bst{flex-direction:column;gap:2px;font-size:15px}}
 </style>
 </head>
 <body>
@@ -91,7 +95,7 @@ font:400 17px/1 "Lilita One",Nunito,sans-serif;white-space:nowrap;cursor:pointer
   <button id="elite" hidden title="Elite-Boost (Taste E)">Ich bin eine Eliteschnecke</button>
   <div id="ov">
     <div class="card" id="card">
-      <h2>Verteidige den Tempel! <small style="font:700 14px Nunito,Arial,sans-serif;color:var(--t2);white-space:nowrap">Version 14</small></h2>
+      <h2>Verteidige den Tempel! <small style="font:700 14px Nunito,Arial,sans-serif;color:var(--t2);white-space:nowrap">Version 15</small></h2>
       <p>Trolle, Kobolde und seltsame Wesen wollen den SPIN-Tempel erklimmen. Als kleine Schnecke hältst du sie mit Schleim auf.</p>
       <p class="cap">Zielen mit Maus oder Finger, gedrückt halten schießt. Leertaste schießt, P pausiert. Schleimpfützen bremsen Gegner. Schweben Extras herab, triff sie, um sie einzusammeln:</p>
       <ul class="leg" style="margin-top:8px">
@@ -100,6 +104,7 @@ font:400 17px/1 "Lilita One",Nunito,sans-serif;white-space:nowrap;cursor:pointer
         <li><i style="background:#2196f3"></i>Turboschleim für 10 Sekunden</li>
         <li><i style="background:#ffb300"></i>Call Balasti: Nach 10 Sekunden kommt Verstärkung im Jeep (Taste B)</li>
         <li><i style="background:#1c1c1c"></i>Call Sizzie: Nach 15 Sekunden kommen zwei Agenten-Schnecken, trinken Aperol und feuern Raketen (Taste S)</li>
+        <li><i style="background:#2e5d34"></i>Call Trinity: Nach 20 Sekunden kommt sie im schwarzen Wohnmobil und wirft Moos (Taste T)</li>
         <li><i style="background:#8bd346"></i>Eliteschnecke: Alle 30 Sekunden erscheint ein Knopf über der Schnecke für Schleim- und Raketenhagel (Taste E)</li>
       </ul>
       <button class="pri" id="bGo">Spiel starten</button>
@@ -108,6 +113,7 @@ font:400 17px/1 "Lilita One",Nunito,sans-serif;white-space:nowrap;cursor:pointer
 </main>
 <div id="red" aria-hidden="true"></div>
 <div id="boosts">
+  <button class="bst" id="boost3" disabled title="Booster (Taste T)"><span class="f"></span><span>Call Trinity</span><small id="bCnt3"></small></button>
   <button class="bst" id="boost2" disabled title="Booster (Taste S)"><span class="f"></span><span>Call Sizzie</span><small id="bCnt2"></small></button>
   <button class="bst" id="boost" disabled title="Booster (Taste B)"><span class="f"></span><span id="bLbl">Call Balasti</span><small id="bCnt"></small></button>
 </div>
@@ -135,6 +141,7 @@ const aim={x:0,y:0,down:false},keys={};
 function newGame(wave=1,score=0,hp=TEMPLE_HP){
   G={wave,score,hp,maxHp:TEMPLE_HP,en:[],sh:[],pu:[],pd:[],pt:[],tx:[],queue:[],spawnT:0,breakT:2.2,cool:0,tri:0,turbo:0,
     shake:0,mouth:0,t:0,banner:'Welle '+wave,bannerT:2.2,boost:BOOST_FIRST,boostMax:BOOST_FIRST,jeep:null,fr:[],boost2:SIZ_FIRST,boost2Max:SIZ_FIRST,mib:null,rk:[],kkcDone:false,scare:0,dark:0,sd:[],sandT:0,carloDone:false,backDone:false,hd:[],sandyDone:false,dry:0,heat:0,cas:null,wc:[],wcT:3,rain:0,mt:[],alarm:0,round:1,kkcAt:KKC_AT,vil:null,jam:0,elite:0,eliteCd:ELITE_EVERY,elS:0,elR:0,elN:0};
+  G.boost3=G.boost3Max=20;G.wm=null;G.ms=[];
   aim.x=CX;aim.y=H*.3;
   hud();
 }
@@ -220,6 +227,8 @@ $('boost').onclick=()=>callBalasti();
 $('boost2').onclick=()=>callSizzie();
 $('elite').onpointerdown=ev=>{ev.preventDefault();goElite()}; // sofort, auch als zweiter Finger
 $('elite').onclick=()=>goElite();
+$('boost3').onclick=()=>callTrinity();
+addEventListener('keydown',ev=>{if(ev.code==='KeyT')callTrinity()});
 $('bPause').onclick=()=>{if(mode==='play')pause();else if(mode==='pause')resume()};
 $('bSnd').onclick=()=>{mute=!mute;$('bSnd').setAttribute('aria-label',mute?'Ton an':'Ton aus');
   $('sndIcon').setAttribute('d',mute?'M16.5 12A4.5 4.5 0 0 0 14 7.97v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51A8.8 8.8 0 0 0 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3 3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06a8.99 8.99 0 0 0 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4 9.91 6.09 12 8.18V4z':'M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z')};
@@ -358,7 +367,7 @@ function update(dt){
       G.pd.push({x:s.x,y:py,r:26,l:4.5});burst(s.x,py,'#8bd346',4,70)}
     if(s.x<-50||s.x>W+50||s.y>H+20)s.l=0;
   }
-  updElite(dt);updJeep(dt);updMib(dt);updSand(dt);updDolls(dt);updHands(dt);updDesert(dt);updVillain(dt);
+  updElite(dt);updJeep(dt);updTrinity(dt);updMib(dt);updSand(dt);updDolls(dt);updHands(dt);updDesert(dt);updVillain(dt);
   G.sh=G.sh.filter(s=>s.l>0);G.en=G.en.filter(e=>!e.dead);
   for(const p of G.pd)p.l-=dt;G.pd=G.pd.filter(p=>p.l>0);if(G.pd.length>40)G.pd.splice(0,G.pd.length-40);
   for(const p of G.pu){p.t+=dt;p.l-=dt;p.y=Math.min(p.y+18*dt,GY-24);p.by=Math.sin(p.t*2.5)*6}
@@ -807,6 +816,7 @@ function boostUI(){
   eliteUI();redUI();
   btnUI($('boost'),$('bCnt'),G.jeep,G.boost,G.boostMax);
   btnUI($('boost2'),$('bCnt2'),G.mib,G.boost2,G.boost2Max);
+  btnUI($('boost3'),$('bCnt3'),G.wm,G.boost3,G.boost3Max);
 }
 function btnUI(b,c,busy,left,max){
   const jam=G.jam>0&&!busy,ready=mode==='play'&&!busy&&left<=0&&!jam;
@@ -817,6 +827,56 @@ function btnUI(b,c,busy,left,max){
   b.classList.toggle('ready',ready);
   if(b._p!==p){b._p=p;b.style.setProperty('--p',Math.max(0,Math.min(100,p))+'%')}
   if(b._c!==cnt){b._c=cnt;c.textContent=cnt}
+}
+/* ---------- Booster: Trinity ---------- */
+function callTrinity(){
+  if(mode!=='play'||!G||G.wm||G.boost3>0||G.jam>0)return;
+  G.wm={x:W+120,ph:'in',stay:8,throwT:.3,arm:0};
+  ftxt(W*.75,jeepY()-130,'Trinity ist da!','#2e5d34');
+  snd(196,.25,'square',.05);setTimeout(()=>snd(262,.3,'square',.05),220);
+}
+function updTrinity(dt){
+  const m=G.wm;
+  if(!m)G.boost3=Math.max(0,G.boost3-dt);
+  else{
+    m.arm=Math.max(0,m.arm-dt);
+    const stop=W-Math.max(110,W*.2);
+    if(m.ph==='in'){m.x-=280*dt;if(m.x<=stop){m.x=stop;m.ph='stay'}}
+    else if(m.ph==='stay'){
+      m.stay-=dt;m.throwT-=dt;
+      const e=G.en.filter(e=>!e.dead&&!(e.cloak>0)&&e.x>0&&e.x<W).sort((a,b)=>danger(a)-danger(b))[0];
+      if(m.throwT<=0&&e){
+        m.throwT=.5;m.arm=.28;
+        const x=m.x-20,y=jeepY()-95,t=.8,tx=e.x+(e.fly||e.climb||e.walk===false?0:e.dir*e.sp*t),ty=e.y-e.r;
+        G.ms.push({x,y,vx:(tx-x)/t,vy:(ty-y-260*t*t)/t,t});
+        snd(170,.12,'triangle',.05,340);
+      }
+      if(m.stay<=0)m.ph='out';
+    }else{m.x+=320*dt;if(m.x>W+140){G.wm=null;G.boost3=G.boost3Max=35}}
+  }
+  for(const b of G.ms){
+    b.vy+=520*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.t-=dt;
+    if(b.t<=0||G.en.some(e=>!e.dead&&!(e.cloak>0)&&Math.hypot(b.x-e.x,b.y-(e.y-e.r))<e.r+10)){
+      b.done=true;
+      for(const e of G.en)if(!e.dead&&Math.hypot(b.x-e.x,b.y-(e.y-e.r))<e.r+34)hurtEnemy(e,3);
+      G.pd.push({x:b.x,y:surf(b.x),r:30,l:3}); // Moos bremst
+      burst(b.x,b.y,'#4f7a28',14,160);snd(120,.12,'sine',.07,70);
+    }
+  }
+  G.ms=G.ms.filter(b=>!b.done);
+}
+function drawTrinity(){
+  for(const b of G.ms){ctx.fillStyle='#4f7a28';for(const[x,y,r]of[[0,0,9],[-6,3,6],[6,2,6],[2,-6,5]]){ctx.beginPath();ctx.arc(b.x+x,b.y+y,r,0,7);ctx.fill()}}
+  const m=G.wm;if(!m)return;
+  ctx.save();ctx.translate(m.x,jeepY());
+  ctx.save();ctx.scale(-1,1);drawWoman(10,-62,-90,'#f1c27d','#f7d64a','#111',m.arm,true,null);ctx.restore();
+  ctx.fillStyle='#161616';ctx.strokeStyle='#777';ctx.lineWidth=2;
+  rr(-42,-68,110,58,10);ctx.fill();ctx.stroke();
+  rr(-70,-50,34,40,9);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#9fd3ff';ctx.fillRect(-64,-44,20,15);ctx.fillRect(-26,-56,24,17);ctx.fillRect(36,-56,22,17);
+  ctx.fillStyle='#fff';ctx.font='400 14px "Lilita One",Arial,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('TRINITY',14,-22);
+  for(const x of[-46,42]){ctx.fillStyle='#000';ctx.beginPath();ctx.arc(x,-9,13,0,7);ctx.fill();ctx.fillStyle='#aaa';ctx.beginPath();ctx.arc(x,-9,5,0,7);ctx.fill()}
+  ctx.restore();
 }
 /* ---------- Booster: Sizzie ---------- */
 function callSizzie(){
@@ -1323,6 +1383,7 @@ function draw(){
   if(G.mib)for(const a of G.mib.ag)drawMib(a);
   for(const e of G.en)if(e.fly)drawEnemy(e);
   if(G.jeep)drawJeep(G.jeep);
+  drawTrinity();
   for(const f of G.fr)drawFruit(f);
   for(const r of G.rk)drawRocket(r);
   for(const d of G.mt)drawDoll(d);
